@@ -30,14 +30,23 @@ class TrainingRunResponse(BaseModel):
     updated_at: datetime
 
 
+class CheckpointInfo(BaseModel):
+    checkpoint_number: int
+    stored_at: datetime
+
+
 class TrainingRunStatusResponse(BaseModel):
     time_elapsed: float
     current_status: str
     cost: float
     train_loss: list[float]
     val_loss: list[float]
+    step_loss: list[float]
     current_epoch: int | None
     current_step: int | None
+    global_step: int | None
     total_steps: int | None
     total_epochs: int
     step_duration: float
+    checkpoints: list[CheckpointInfo]
+    error: str | None

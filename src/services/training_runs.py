@@ -8,7 +8,7 @@ from src.models.training_events import TrainingEvent
 from src.models.training_runs import TrainingRun
 from src.repositories import datasets_repository, training_runs_repository
 from src.routes.models import MODEL_IDS
-from src.schemas.training_runs import TrainingRunCreate, TrainingRunStatusResponse
+from src.schemas.training_runs import CheckpointInfo, TrainingRunCreate, TrainingRunStatusResponse
 
 _GPU_COSTS: dict[str, float] = {
     "A10": 0.50,
@@ -74,6 +74,7 @@ def get_training_run_status(
     now = datetime.now(timezone.utc)
     terminal = training_run.status in ("success", "failed")
 
+    # find time elapsed in seconds
     if terminal:
         time_elapsed = (
             training_run.updated_at - training_run.created_at
@@ -84,14 +85,19 @@ def get_training_run_status(
             created_at = created_at.replace(tzinfo=timezone.utc)
         time_elapsed = (now - created_at).total_seconds()
 
+    # calculate the cost based on time elapsed
     cost_per_hour = _GPU_COSTS.get(training_run.instance_type, 0.0)
     cost = round(cost_per_hour * time_elapsed / 3600, 4)
 
     train_loss: list[float] = []
     val_loss: list[float] = []
+    step_loss: list[float] = []
+    checkpoints: list[CheckpointInfo] = []
     current_epoch: int | None = None
     current_step: int | None = None
+    global_step: int | None = None
     total_steps: int | None = None
+    error: str | None = None
 
     for event in events:
         payload = event.payload
@@ -101,11 +107,23 @@ def get_training_run_status(
             current_epoch = payload.get("epoch")
             current_step = payload.get("step")
             total_steps = payload.get("total_steps")
+            global_step = payload.get("global_step")
+            step_loss.append(payload.get("loss", 0.0))
 
         elif event_type == "training_job.checkpoint_saved":
             metrics = payload.get("metrics", {})
             train_loss.append(metrics.get("train_loss", 0.0))
             val_loss.append(metrics.get("eval_loss", 0.0))
+            checkpoints.append(
+                CheckpointInfo(
+                    checkpoint_number=payload.get("checkpoint_number"),
+                    stored_at=event.event_timestamp,
+                )
+            )
+
+        elif event_type == "training_job.status_update":
+            if payload.get("status") == "Failed":
+                error = payload.get("error")
 
     return TrainingRunStatusResponse(
         time_elapsed=time_elapsed,
@@ -113,11 +131,15 @@ def get_training_run_status(
         cost=cost,
         train_loss=train_loss,
         val_loss=val_loss,
+        step_loss=step_loss,
         current_epoch=current_epoch,
         current_step=current_step,
+        global_step=global_step,
         total_steps=total_steps,
         total_epochs=training_run.num_epochs,
         step_duration=training_run.step_duration,
+        checkpoints=checkpoints,
+        error=error,
     )
 
 
