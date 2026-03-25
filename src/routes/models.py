@@ -28,8 +28,8 @@ MODELS: list[dict] = [
     },
 ]
 
+# used in create_training_run to check if model is supported
 MODEL_IDS: set[str] = {m["id"] for m in MODELS}
-
 
 @router.get("/", response_model=list[ModelResponse])
 def list_models() -> list[ModelResponse]:

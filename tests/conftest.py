@@ -2,7 +2,6 @@ import io
 from collections.abc import AsyncGenerator
 from unittest.mock import MagicMock, patch
 
-import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -46,13 +45,17 @@ async def client(session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
 
     mock_s3.get_object.side_effect = fake_get_object
 
-    with patch("src.core.s3.get_s3_client", return_value=mock_s3), \
-         patch("src.routes.datasets.upload_file") as mock_upload, \
-         patch("src.routes.datasets.download_file") as mock_download:
+    with (
+        patch("src.core.s3.get_s3_client", return_value=mock_s3),
+        patch("src.routes.datasets.upload_file") as mock_upload,
+        patch("src.routes.datasets.download_file") as mock_download,
+    ):
         mock_upload.side_effect = lambda key, *a, **kw: key
         mock_download.return_value = (io.BytesIO(b"file content"), 12, "text/plain")
 
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as c:
             yield c
 
     app.dependency_overrides.clear()

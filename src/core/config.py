@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     s3_bucket: str = "artifacts"
     s3_secure: bool = False
 
-    webhook_url: str = "http://localhost:8000/webhooks/training"
+    webhook_url: str = "http://localhost:8000/webhooks/v1/training"
 
 
 @lru_cache(maxsize=1)

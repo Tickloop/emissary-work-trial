@@ -1,3 +1,4 @@
+import io
 import uuid
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -24,11 +25,14 @@ async def create_dataset(
     category: DatasetCategory = Form(...),
     file: UploadFile = File(...),
 ) -> DatasetResponse:
+    """ Create a new dataset.
+        The dataset file is uploaded to S3 and its metadata is stored in the database.
+        We do not check for duplicate files or names
+    """
     dataset_id = uuid.uuid4()
     key = f"{category.value}/{dataset_id}/{file.filename}"
 
     content = await file.read()
-    import io
 
     upload_file(
         key,

@@ -1,6 +1,6 @@
 """initial
 
-Revision ID: 6f697f4d1cdf
+Revision ID: 000_add_datasets
 Revises:
 Create Date: 2026-03-25 14:35:08.792192
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = "6f697f4d1cdf"
+revision: str = "000_add_datasets"
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

@@ -12,17 +12,17 @@ class TrainingRun(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
 
-    # References
+    # this is not foreign key as we are not storing models in DB for this exercie.
     model_id: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    # References
     dataset_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("tbl_datasets.id"), nullable=False
     )
 
     # GPU config
-    instance_type: Mapped[str] = mapped_column(
-        String(64), nullable=False, default="A100_80G"
-    )
-    gpu_instance_id: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    instance_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    gpu_instance_id: Mapped[str] = mapped_column(String(256), nullable=True)
 
     # Training hyperparams
     num_epochs: Mapped[int] = mapped_column(Integer, nullable=False, default=3)

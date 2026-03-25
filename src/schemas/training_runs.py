@@ -11,6 +11,7 @@ class TrainingRunCreate(BaseModel):
     num_epochs: int = 3
     steps_per_epoch: int = 10
     step_duration: float = 0.5
+    fail_at_step: int | None = None
 
 
 class TrainingRunResponse(BaseModel):
@@ -27,3 +28,16 @@ class TrainingRunResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class TrainingRunStatusResponse(BaseModel):
+    time_elapsed: float
+    current_status: str
+    cost: float
+    train_loss: list[float]
+    val_loss: list[float]
+    current_epoch: int | None
+    current_step: int | None
+    total_steps: int | None
+    total_epochs: int
+    step_duration: float
