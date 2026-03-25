@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from src.routes import datasets_router
+from src.routes import datasets_router, models_router, training_runs_router
 import uvicorn
 
 app = FastAPI(
@@ -19,6 +19,8 @@ app.add_middleware(
 
 # MARK: Routers
 app.include_router(datasets_router, prefix="/api/v1/datasets", tags=["datasets"])
+app.include_router(models_router, prefix="/api/v1/models", tags=["models"])
+app.include_router(training_runs_router, prefix="/api/v1/training-runs", tags=["training-runs"])
 
 
 @app.get("/health")

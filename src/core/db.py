@@ -1,8 +1,12 @@
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
-from sqlalchemy import create_engine
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker, AsyncEngine
-from sqlalchemy.engine import Engine
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import DeclarativeBase
 
 from src.core.config import settings
@@ -12,35 +16,24 @@ class Base(DeclarativeBase):
     pass
 
 
-def get_sync_engine() -> Engine:
-    """Create a synchronous SQLAlchemy engine."""
-    return create_engine(
-        settings.database_url,
-        echo=settings.debug,
-        pool_pre_ping=True,
-    )
-
-
-def get_async_engine() -> AsyncEngine:
-    """Create an asynchronous SQLAlchemy engine."""
-    return create_async_engine(
+def _make_session_maker() -> async_sessionmaker[AsyncSession]:
+    engine = create_async_engine(
         settings.database_async_url,
         echo=settings.debug,
         pool_pre_ping=True,
     )
+    return async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
 
 
-# Module-level engine instances
-sync_engine = get_sync_engine()
-async_engine = get_async_engine()
-
-AsyncSessionLocal = async_sessionmaker(
-    bind=async_engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-)
+_session_maker: async_sessionmaker[AsyncSession] | None = None
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
+    global _session_maker
+    if _session_maker is None:
+        _session_maker = _make_session_maker()
+    async with _session_maker() as session:
         yield session
+
+
+dep_session = Annotated[AsyncSession, Depends(get_session)]
