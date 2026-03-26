@@ -14,9 +14,9 @@ router = APIRouter()
 
 @router.get("/", response_model=list[TrainingRunResponse])
 async def list_training_runs_endpoint(
+    session: dep_session,
     skip: int = 0,
     limit: int = 100,
-    session: dep_session = ...,
 ) -> list[TrainingRunResponse]:
     runs = await training_runs_repository.get_all(session, skip=skip, limit=limit)
     return [TrainingRunResponse.model_validate(run) for run in runs]
